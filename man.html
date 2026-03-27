@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Vexillum Translator | SymLang Encoder/Decoder</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a0c12 0%, #10141e 100%);
+            font-family: 'Fira Code', 'Courier New', 'SF Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+
+        /* main container */
+        .translator-container {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(18, 22, 32, 0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 3rem;
+            padding: 2rem 2rem 2.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(90, 110, 150, 0.3);
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            letter-spacing: -0.5px;
+            text-align: center;
+            font-weight: 600;
+            background: linear-gradient(135deg, #e0e8ff, #9bb5e0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 3px rgba(0,0,0,0.2);
+        }
+
+        .sub {
+            text-align: center;
+            color: #7c8fb0;
+            font-size: 0.85rem;
+            border-bottom: 1px dashed #2a3448;
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+            font-family: monospace;
+        }
+
+        .symbol-badge {
+            display: flex;
+            justify-content: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            background: #0b0f18;
+            padding: 0.8rem 1rem;
+            border-radius: 80px;
+            border: 1px solid #293041;
+        }
+
+        .symbol-badge span {
+            font-size: 1.5rem;
+            font-weight: bold;
+            font-family: monospace;
+            background: #1a1f2c;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            color: #c0d4ff;
+            letter-spacing: 1px;
+            box-shadow: inset 0 1px 2px #00000030, 0 1px 0 #2f3b54;
+        }
+
+        .panel-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 780px) {
+            .panel-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .translator-container {
+                padding: 1.5rem;
+            }
+        }
+
+        .card {
+            background: #0c0f17e6;
+            border-radius: 2rem;
+            border: 1px solid #293249;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .card-header {
+            background: #11161f;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #293249;
+            font-weight: 600;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            color: #bbd1ff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-header i {
+            font-style: normal;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        textarea {
+            width: 100%;
+            background: #03050b;
+            border: none;
+            padding: 1.4rem;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 1.05rem;
+            color: #eef3ff;
+            resize: vertical;
+            outline: none;
+            line-height: 1.55;
+            transition: 0.1s;
+            border-bottom: 2px solid transparent;
+        }
+
+        textarea:focus {
+            background: #070b14;
+            border-bottom-color: #5f7fbf;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 1.2rem;
+            background: #080b10;
+            border-top: 1px solid #20273b;
+            font-size: 0.75rem;
+            color: #7c8fb5;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        button {
+            background: #1e2a3a;
+            border: none;
+            font-family: monospace;
+            font-weight: bold;
+            padding: 0.6rem 1.4rem;
+            border-radius: 2rem;
+            color: #e0edff;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #3f4b66;
+            backdrop-filter: blur(4px);
+        }
+
+        button.primary {
+            background: #2c3f5c;
+            border-color: #6c8fc0;
+            color: white;
+            box-shadow: 0 2px 5px #00000030;
+        }
+
+        button.primary:hover {
+            background: #3e5a80;
+            transform: translateY(-1px);
+        }
+
+        button:hover {
+            background: #2d3b50;
+            border-color: #7f9ad0;
+        }
+
+        .copy-btn {
+            background: #151e2c;
+            font-size: 0.7rem;
+            padding: 0.3rem 1rem;
+        }
+
+        hr {
+            border-color: #232a3c;
+            margin: 1rem 0;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #7083aa;
+            background: #070b12b3;
+            padding: 1rem;
+            border-radius: 1.5rem;
+        }
+
+        .legend span {
+            font-family: monospace;
+            background: #131a28;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+        }
+
+        .error-msg {
+            color: #ffae9e;
+            background: #2e1a1a;
+            padding: 0.3rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 1.8rem;
+            font-size: 0.7rem;
+            color: #3c4868;
+        }
+    </style>
+</head>
+<body>
+<div class="translator-container">
+    <h1>◈ VEXILLUM ◈</h1>
+    <div class="sub">symbolic bridge · / - _ . : ; , < > \</div>
+    <div class="symbol-badge">
+        <span>/</span> <span>-</span> <span>_</span> <span>.</span> <span>:</span> <span>;</span> <span>,</span> <span>&lt;</span> <span>&gt;</span> <span>\</span>
+    </div>
+
+    <div class="panel-grid">
+        <!-- ENGLISH -> VEXILLUM -->
+        <div class="card">
+            <div class="card-header">
+                <i>📖 ENGLISH</i> <span style="font-size:0.8rem;">→</span> <span style="font-weight:400;">Vexillum code</span>
+            </div>
+            <textarea id="englishInput" rows="5" placeholder="Type English text here...&#10;Example: Hello World 123&#10;Supports A-Z, 0-9, space, . , ? !"></textarea>
+            <div class="info-row">
+                <span>⚡ live translation</span>
+                <div class="button-group">
+                    <button id="clearEnglishBtn" class="copy-btn">Clear</button>
+                    <button id="copyVexillumBtn" class="copy-btn">📋 Copy code</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VEXILLUM -> ENGLISH -->
+        <div class="card">
+            <div class="card-header">
+                <i>◈ VEXILLUM</i> <span style="font-size:0.8rem;">→</span> <span style="font-weight:400;">English</span>
+            </div>
+            <textarea id="vexillumInput" rows="5" placeholder="Paste Vexillum symbols here...&#10;Example: / - \ /_ ; /_ ; /_ , /_ > \ /_ ; / - , /_ ; /_ : \"></textarea>
+            <div class="info-row">
+                <span>⚡ decode to English</span>
+                <div class="button-group">
+                    <button id="clearVexBtn" class="copy-btn">Clear</button>
+                    <button id="copyEnglishBtn" class="copy-btn">📋 Copy text</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 0.5rem;">
+        <button id="swapBtn" class="primary" style="background:#283852;">⇄ SWAP / SAMPLE</button>
+        <button id="resetAllBtn">⟳ Reset all</button>
+    </div>
+
+    <div class="legend">
+        <span>🔤 A–Z : 3‑symbol blocks</span>
+        <span>🔢 0–9 : 3‑symbol blocks</span>
+        <span>␣ space : \</span>
+        <span>📌 . , ? ! : \ .  \ ,  \ / ;  \ / ,</span>
+        <span>⚠️ unknown → [?]</span>
+    </div>
+    <footer>vexillum linear mode · each character = 3 symbols (except space & punctuation)</footer>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // VEXILLUM COMPLETE MAPPING (Linear Mode /--\ frame)
+    // Letters A-Z, numbers 0-9, space, and basic punctuation
+    // --------------------------------------------------------------
+    
+    // Encoding map: from character (string) -> vexillum symbols (string without spaces)
+    const encodeMap = new Map();
+
+    // Letters A-Z
+    const letters = {
+        'A': '/-.', 'B': '/-_', 'C': '/-:', 'D': '/-;', 'E': '/-,', 'F': '/-<', 'G': '/->', 'H': '/-\\',
+        'I': '/_.', 'J': '/__', 'K': '/_:', 'L': '/_;', 'M': '/_,', 'N': '/_<', 'O': '/_>', 'P': '/_\\',
+        'Q': '/..', 'R': '/._', 'S': '/.:', 'T': '/.;', 'U': '/.,', 'V': '/.<', 'W': '/.>', 'X': '/.\\',
+        'Y': '/:.', 'Z': '/:_'
+    };
+    
+    // Numbers 0-9
+    const numbers = {
+        '0': '/::', '1': '/:;', '2': '/:,', '3': '/:<', '4': '/:>', '5': '/:\\',
+        '6': '//.', '7': '//_', '8': '//:', '9': '//;'
+    };
+    
+    // Space & punctuation
+    const specials = {
+        ' ': '\\',               // single backslash = space
+        '.': '\\.',             // period: \ .
+        ',': '\\,',             // comma: \ ,
+        '?': '\\/;',            // question mark: \ / ;
+        '!': '\\/,',            // exclamation: \ / ,
+    };
+    
+    // fill encodeMap
+    for (const [ch, code] of Object.entries(letters)) encodeMap.set(ch, code);
+    for (const [ch, code] of Object.entries(numbers)) encodeMap.set(ch, code);
+    for (const [ch, code] of Object.entries(specials)) encodeMap.set(ch, code);
+    
+    // Decode map: from vexillum token (exact symbol sequence) -> character
+    const decodeMap = new Map();
+    for (const [ch, code] of encodeMap.entries()) {
+        // for space we have single backslash token, but careful: tokenization must treat backslash as whole token
+        if (!decodeMap.has(code)) {
+            decodeMap.set(code, ch);
+        } else {
+            // edge: avoid duplicates, but our mapping is clean
+            console.warn(`duplicate token ${code} for ${ch}`);
+        }
+    }
+    // additional explicit sanity: special punctuation tokens already added.
+    
+    // helper: normalize vexillum string to array of tokens
+    // tokens are either:
+    // - 3-symbol sequences (like /-., /_;, etc)
+    // - single '\' for space
+    // - special punctuations like '\.' , '\\,' , '\\/;' , '\\/,' we must parse greedily.
+    // we will tokenize by scanning: 
+    // if starts with '\' then we read until next space? actually vexillum code has no spaces between tokens.
+    // tokens are concatenated: e.g., "/-./_;" -> tokens: "/-." and "/_;"
+    // but punctuations like "\." (period) appear as backslash+dot inside stream.
+    // So we need to parse tokens: known fixed-length tokens (3 symbols) and variable-length for punctuation (starting with \)
+    // most punctuation tokens are length 2 or 3 after backslash.
+    // We'll build a tokenizer that matches known keys from decodeMap (sorted by length desc)
+    
+    function tokenizeVexillum(raw) {
+        // remove any whitespace? In vexillum string, spaces shouldn't appear between tokens but user might insert spaces.
+        // we clean: trim and remove any actual spaces that are not part of a token? 
+        // but space token itself is "\". So if we strip spaces we break actual spaces. 
+        // We'll keep the string as is, but tokenizing must respect that the only spaces in code are from literal space token?
+        // Actually in valid vexillum encoding, there is no whitespace between tokens. However, users may paste with spaces for readability.
+        // Better to first remove all whitespace except we must preserve backslash tokens? Actually space char is "\" token.
+        // But if user adds spaces between tokens those are not part of language. We'll strip all whitespace that is not part of a token?
+        // Safer: remove any whitespace characters (space, tab, newline) from the entire string, because the vexillum code contains no whitespace 
+        // except the literal "\" token meaning space in output. BUT the backslash token is a single char "\". So we must NOT remove it.
+        // Therefore: remove all whitespace (space, \n, \r, \t) from the input string completely. That yields pure vexillum stream.
+        let clean = raw.replace(/\s+/g, '');
+        if (clean.length === 0) return [];
+        const tokens = [];
+        let i = 0;
+        const len = clean.length;
+        // build list of known tokens sorted by length descending (to prioritize longer patterns like '\\/;')
+        const sortedTokens = Array.from(decodeMap.keys()).sort((a,b) => b.length - a.length);
+        
+        while (i < len) {
+            let matched = false;
+            for (let token of sortedTokens) {
+                if (clean.startsWith(token, i)) {
+                    tokens.push(token);
+                    i += token.length;
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                // unknown segment: capture one symbol to avoid infinite loop, but show error later
+                tokens.push(clean[i]);
+                i++;
+            }
+        }
+        return tokens;
+    }
+    
+    // ENCODE: English string -> Vexillum code (concatenated symbols, no extra spaces)
+    function encodeToVexillum(englishStr) {
+        let result = [];
+        const upperInput = englishStr.toUpperCase(); // mapping is uppercase letters, numbers, punctuation
+        for (let ch of upperInput) {
+            // handle original punctuation: keep exact char for punctuation mapping (?, !, ., ,)
+            // we need to map the actual char (including lowercases? but punctuation mapping is same)
+            let mapped = encodeMap.get(ch);
+            if (!mapped) {
+                // try fallback: maybe the character is lowercase? already uppercase conversion; if not found unknown
+                // check if it's punctuation that we might have missed
+                if (ch === '?') mapped = encodeMap.get('?');
+                else if (ch === '!') mapped = encodeMap.get('!');
+                else if (ch === '.') mapped = encodeMap.get('.');
+                else if (ch === ',') mapped = encodeMap.get(',');
+                else mapped = null;
+            }
+            if (mapped) {
+                result.push(mapped);
+            } else {
+                // unknown character -> placeholder [?] wrapped in angle-like but we'll use '<?>' as fallback
+                result.push('<?>'); 
+            }
+        }
+        return result.join('');
+    }
+    
+    // DECODE: vexillum code -> English string
+    function decodeToEnglish(vexCode) {
+        const tokens = tokenizeVexillum(vexCode);
+        let decodedChars = [];
+        for (let token of tokens) {
+            let ch = decodeMap.get(token);
+            if (ch !== undefined) {
+                decodedChars.push(ch);
+            } else {
+                // unknown token -> placeholder
+                decodedChars.push('?');
+            }
+        }
+        return decodedChars.join('');
+    }
+    
+    // DOM elements
+    const englishInput = document.getElementById('englishInput');
+    const vexillumInput = document.getElementById('vexillumInput');
+    const clearEnglishBtn = document.getElementById('clearEnglishBtn');
+    const clearVexBtn = document.getElementById('clearVexBtn');
+    const copyVexillumBtn = document.getElementById('copyVexillumBtn');
+    const copyEnglishBtn = document.getElementById('copyEnglishBtn');
+    const swapBtn = document.getElementById('swapBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+    
+    // live update: english -> vexillum
+    function updateVexFromEnglish() {
+        const englishText = englishInput.value;
+        if (englishText === undefined) return;
+        const encoded = encodeToVexillum(englishText);
+        vexillumInput.value = encoded;
+    }
+    
+    // live update: vexillum -> english
+    function updateEnglishFromVex() {
+        const vexText = vexillumInput.value;
+        const decoded = decodeToEnglish(vexText);
+        englishInput.value = decoded;
+    }
+    
+    // event listeners with flags to avoid loops
+    let isUpdatingFromEnglish = false;
+    let isUpdatingFromVex = false;
+    
+    function onEnglishChange() {
+        if (isUpdatingFromVex) return;
+        isUpdatingFromEnglish = true;
+        updateVexFromEnglish();
+        isUpdatingFromEnglish = false;
+    }
+    
+    function onVexChange() {
+        if (isUpdatingFromEnglish) return;
+        isUpdatingFromVex = true;
+        updateEnglishFromVex();
+        isUpdatingFromVex = false;
+    }
+    
+    englishInput.addEventListener('input', onEnglishChange);
+    vexillumInput.addEventListener('input', onVexChange);
+    
+    // clear buttons
+    clearEnglishBtn.addEventListener('click', () => {
+        englishInput.value = '';
+        onEnglishChange();
+    });
+    clearVexBtn.addEventListener('click', () => {
+        vexillumInput.value = '';
+        onVexChange();
+    });
+    
+    // copy buttons
+    copyVexillumBtn.addEventListener('click', async () => {
+        const code = vexillumInput.value;
+        if (!code) return;
+        try {
+            await navigator.clipboard.writeText(code);
+            copyVexillumBtn.textContent = '✓ Copied!';
+            setTimeout(() => copyVexillumBtn.textContent = '📋 Copy code', 1500);
+        } catch (err) { alert('could not copy'); }
+    });
+    
+    copyEnglishBtn.addEventListener('click', async () => {
+        const text = englishInput.value;
+        if (!text) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            copyEnglishBtn.textContent = '✓ Copied!';
+            setTimeout(() => copyEnglishBtn.textContent = '📋 Copy text', 1500);
+        } catch (err) { alert('could not copy'); }
+    });
+    
+    // swap: exchange content between fields
+    swapBtn.addEventListener('click', () => {
+        const engText = englishInput.value;
+        const vexText = vexillumInput.value;
+        // avoid triggering double update
+        isUpdatingFromEnglish = true;
+        isUpdatingFromVex = true;
+        englishInput.value = decodeToEnglish(vexText);
+        vexillumInput.value = encodeToVexillum(engText);
+        isUpdatingFromEnglish = false;
+        isUpdatingFromVex = false;
+        // trigger any final sync? already set values, but make sure no loop
+    });
+    
+    resetAllBtn.addEventListener('click', () => {
+        isUpdatingFromEnglish = true;
+        isUpdatingFromVex = true;
+        englishInput.value = '';
+        vexillumInput.value = '';
+        isUpdatingFromEnglish = false;
+        isUpdatingFromVex = false;
+    });
+    
+    // sample/demo button: load interesting example
+    swapBtn.addEventListener('dblclick', () => {
+        // double click on swap gives demo text: "Hello world! Vexillum 42"
+        const demoEnglish = "Hello world! Vexillum 42";
+        const demoVex = encodeToVexillum(demoEnglish);
+        isUpdatingFromEnglish = true;
+        isUpdatingFromVex = true;
+        englishInput.value = demoEnglish;
+        vexillumInput.value = demoVex;
+        isUpdatingFromEnglish = false;
+        isUpdatingFromVex = false;
+    });
+    
+    // additional tooltip: show demo on single click? but we use double-click on swap to avoid confusion.
+    // Add a small helper: initial example to show user how it works
+    window.addEventListener('load', () => {
+        // set initial friendly example
+        const initText = "Hello World 123";
+        const initEncoded = encodeToVexillum(initText);
+        englishInput.value = initText;
+        vexillumInput.value = initEncoded;
+        // populate mapping proof
+    });
+    
+    // final extra: for any unknown token from decode, placeholder shows '?' but we also ensure punctuation mapping works
+    // test manual mapping for specials: it's all set.
+    // additional edge: period comma encoding using backslash+dot etc.
+    // The encodeMap already includes '.' and ',' so if user types '.' it's correctly mapped to '\.' 
+    // when decoding, tokenizer will properly read '\.' because decodeMap has key '\\.' .
+    // For '?' and '!' we have tokens '\\/;' and '\\/,' . Perfect.
+    
+    // Also ensure that letters in lowercase convert to uppercase before encoding (done in encodeToVexillum)
+    // also numbers handled fine.
+    
+    // extra style: improve textarea font
+    console.log("Vexillum translator ready — full A-Z, 0-9, space, punctuation . , ? !");
+</script>
+</body>
+</html>
